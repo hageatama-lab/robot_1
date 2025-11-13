@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ヒューマノイド比較 — Brave対応デバッグ版</title>
+  <style>
+    body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial;margin:18px;background:#f7fafc;color:#0f1724}
+    .box{max-width:1000px;margin:0 auto;background:white;padding:18px;border-radius:8px;box-shadow:0 2px 8px rgba(2,6,23,0.06)}
+    input[type=search]{width:100%;padding:10px;border:1px solid #d1d5db;border-radius:6px;font-size:15px}
+    .controls{display:flex;gap:8px;margin-top:10px}
+    .small{font-size:13px;color:#475569}
+    table{width:100%;border-collapse:collapse;margin-top:12px}
+    th,td{padding:8px;border-bottom:1px solid #eef2f7;text-align:left;font-size:13px}
+    .debug{margin-top:10px;padding:8px;background:#0f1724;color:#fff;border-radius:6px;font-size:13px}
+    .notice{margin-top:10px;color:#b91c1c}
+    button{padding:8px 10px;border-radius:6px;border:none;background:#0ea5a4;color:white;cursor:pointer}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h2>ヒューマノイド比較 — Brave対応デバッグ版</h2>
+    <p class="small">検索が効かない場合の原因を特定するため、動作ログを画面に表示します。</p>
+
+    <label for="q">検索：</label>
+    <input id="q" type="search" placeholder="企業名・製品・用途を入力">
+
+    <div class="controls">
+      <button id="btnReset">リセット</button>
+      <button id="btnTable">テーブル表示</button>
+      <button id="btnCard">カード表示</button>
+    </div>
+
+    <div id="debug" class="debug">DEBUG: 初期化中...</div>
+    <div id="notice" class="notice"></div>
+
+    <table id="mainTable" style="display:none">
+      <thead><tr id="theadRow"></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+
+    <div id="cards" style="display:none"></div>
+  </div>
+
+<script>
+(function(){
+  const debug = msg=>{ const el=document.getElementById('debug'); el.textContent='DEBUG: '+msg; console.log('DEBUG:',msg); };
+  const notice = msg=>{ document.getElementById('notice').textContent=msg; };
+  try{
+    debug('スクリプト読み込み成功');
+
+    const columns = ["国/地域","メーカー名","主な特徴・強み","主要製品例","主な用途","推定価格帯","開発段階","主な提携・出資","将来展望・戦略"];
+    const data = [
+      ["中国","Unitree Robotics","高い運動性能、エンタメ性・コスパ重視、YouTube発信で人気","H1","サービス、研究、教育","約1〜3万ドル（H1）","販売中・改良進行中","Alibaba系VC、大学研究機関","個人・教育市場を足がかりに低価格ヒューマノイド普及を狙う"],
+      ["中国","UBTECH Robotics","教育・家庭・産業分野に幅広く展開、中国政府とも連携","Walker X","教育、接客、工場内軽作業","約5〜10万ドル","市販・法人販売中","中国政府、深圳系企業","教育・高齢者支援分野に特化し、公共導入を拡大"],
+      ["中国","Limx Dynamics","高度なモーション制御技術、四足・二足の両分野に強み","CL-1","研究、物流補助、警備","未公表（推定5万ドル前後）","試作・実証段階","深セン工業大学など","産業用途向けロボット量産化を目指す"],
+      ["中国","Fourier Intelligence","リハビリ機器で世界展開の経験を活用、量産型ヒューマノイド志向","GR-1 / GR-2 / GR-3","医療、介護、物流、教育","約10万ドル前後（予定）","量産前試作中","中国科学院、海外医療機関","2026年までに量産・医療現場投入を計画"],
+      ["中国","XPeng Robotics（EV系）","自動車工場で実証、AI制御と自律移動技術を活用","Iron","産業作業、物流","未公表","実証実験段階","XPeng Motors（親会社）","EV×ロボット融合、工場労働支援ロボットの商用化狙う"],
+      ["アメリカ","Figure AI","Microsoft、NVIDIA、OpenAI出資、急速成長中","Figure 02","物流、製造、一般労働代替","約10〜20万ドル（予定）","試作→実証→量産準備中","Microsoft, OpenAI, NVIDIA, Amazon","2026年量産計画、AI統合型汎用労働ロボットを目指す"],
+      ["アメリカ","Tesla（テスラ）","自動運転技術応用、低コスト生産・量産体制を構築中","Optimus（オプティマス）","工場内作業、物流、介護補助","2〜3万ドル（将来想定）","試作・社内導入中","テスラ社内（自社資金）","2025〜2026年中に自社工場量産導入を目標"],
+      ["アメリカ","Boston Dynamics","世界最高レベルのバランス制御、電動化へ転換中","Atlas（新型）","研究、工場、軍事、レスキュー","非売品（研究用）","試作・研究用途","Hyundai（親会社）","電動Atlasの産業版開発、商業化を模索中"],
+      ["日本","Toyota（トヨタ）","人型競争よりも実用型モビリティ重視（例：介助・搬送）","T-HR3（研究）、HSR","医療、介護、生活支援","非販売","研究・実証中","東京大学、リハビリ施設など","高齢化社会向けの支援ロボットに重点を置く"],
+      ["日本","ソフトバンクロボティクス","サービス・接客分野の実績、AI連携進化中","Pepper, NAO","接客、教育、研究","1〜3万ドル","市販・継続販売中","SBグループ","接客AIとの融合を強化、商業施設向け再展開を模索"]
+    ];
+
+    // ヘッダー作成（表示用）
+    const thead = document.getElementById('theadRow');
+    columns.forEach(c=>{ const th=document.createElement('th'); th.textContent=c; thead.appendChild(th); });
+
+    const tbody = document.getElementById('tbody');
+    const cards = document.getElementById('cards');
+    let visible = true;
+
+    function doRender(){
+      const q = document.getElementById('q').value.trim().toLowerCase();
+      debug('render 呼び出し q=' + q);
+      tbody.innerHTML=''; cards.innerHTML='';
+      const filtered = data.filter(r=> r.join(' ').toLowerCase().includes(q));
+      debug('filtered length=' + filtered.length);
+      if(filtered.length===0){
+        const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=columns.length; td.textContent='該当データなし'; tr.appendChild(td); tbody.appendChild(tr);
+      } else {
+        filtered.forEach(r=>{
+          const tr=document.createElement('tr');
+          r.forEach(cell=>{ const td=document.createElement('td'); td.textContent=cell; tr.appendChild(td); });
+          tbody.appendChild(tr);
+
+          const div=document.createElement('div'); div.style.border='1px solid #eef2f7'; div.style.padding='8px'; div.style.marginTop='8px';
+          div.innerHTML=`<strong>${r[1]} (${r[0]})</strong><div style="font-size:13px">${r[2]}</div>`;
+          cards.appendChild(div);
+        });
+      }
+    }
+
+    // イベントを明示的に登録（inline属性に頼らない）
+    const qel = document.getElementById('q');
+    qel.addEventListener('input', ()=>{ doRender(); });
+
+    document.getElementById('btnReset').addEventListener('click', ()=>{ qel.value=''; doRender(); });
+    document.getElementById('btnTable').addEventListener('click', ()=>{ document.getElementById('mainTable').style.display='table'; document.getElementById('cards').style.display='none'; notice('テーブル表示'); });
+    document.getElementById('btnCard').addEventListener('click', ()=>{ document.getElementById('mainTable').style.display='none'; document.getElementById('cards').style.display='block'; notice('カード表示'); });
+
+    // 初期表示
+    document.getElementById('mainTable').style.display='table';
+    doRender();
+    debug('初期表示完了');
+    notice('Braveで動作させる場合、シールドをオフにしてください（アドレスバー右のライオンアイコン）。問題が続く場合はここに表示されるDEBUGメッセージを教えてください。');
+  } catch(e){
+    console.error(e);
+    document.getElementById('debug').textContent = 'ERROR: ' + e.message;
+  }
+})();</script>
+</body>
+</html>
